@@ -1,23 +1,23 @@
 {
-  "author": "Ryan J <ryan@roflopoly.com> (roflopoly.com)",
-  "name": "zoneslider",
-  "description": "Use Raphaël.js for interesting timezone visualization.",
+  "name": "chronosync-ai",
+  "private": true,
   "version": "0.0.0",
-  "homepage": "https://github.com/papajuans/zoneslider",
+  "type": "module",
   "scripts": {
-    "build": "browserify ./js/src/app.js > dist/bundle.js"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git://github.com/papajuans/zoneslider.git"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "dependencies": {
-    "browserify": "~3.41.0"
+    "@google/genai": "^1.33.0",
+    "react-dom": "^19.2.3",
+    "react": "^19.2.3",
+    "lucide-react": "^0.560.0"
   },
   "devDependencies": {
-  },
-  "optionalDependencies": {},
-  "engines": {
-    "node": "*"
+    "@types/node": "^22.14.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.0"
   }
 }

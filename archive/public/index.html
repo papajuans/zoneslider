@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZoneSlider - Visual Interactive Timezone Timeline</title>
+    <meta name="description" content="Plot city timezones along an infinite interactive timeline. Easily compare, drag, and convert local times across multiple locations visually.">
+    <link rel="stylesheet" type="text/css" href="css/styles.css">
+  </head>
+  <body>
+    <header>
+      <h1 id="app-title">ZoneSlider</h1>
+      <p class="subtitle" id="app-description">
+        <strong>Drag</strong> the timeline to run what-if scenarios. 
+        <strong>Hover</strong> over any city to view relative offsets to other cities.
+      </p>
+    </header>
+
+    <main class="controls-container">
+      <div class="controls-row">
+        <!-- Search and Autocomplete Input -->
+        <div class="search-wrapper" id="search-container">
+          <input 
+            id="city-search" 
+            type="text" 
+            placeholder="Search for a city..." 
+            class="search-input"
+            autocomplete="off"
+            aria-label="Search for a city to add"
+          />
+          <ul id="search-suggestions" class="suggestions-list" role="listbox"></ul>
+        </div>
+
+        <!-- Format & Reset Buttons -->
+        <div class="btn-group" id="format-toggle-group">
+          <button id="am-pm-format" class="btn active" aria-label="Toggle AM/PM format">12 Hour</button>
+          <button id="mil-format" class="btn" aria-label="Toggle 24 hour military format">24 Hour</button>
+        </div>
+
+        <button id="reset" class="btn" aria-label="Reset timeline to current time">Reset to Now</button>
+      </div>
+
+      <!-- Time Jump Controls -->
+      <div class="controls-row" id="time-jump-controls">
+        <button id="moveback" class="btn" title="Back 24 Hours">-1 Day</button>
+        <button id="subtract12hours" class="btn" title="Back 12 Hours">-12h</button>
+        <button id="subtract8hours" class="btn" title="Back 8 Hours">-8h</button>
+        <button id="subtract1hours" class="btn" title="Back 1 Hour">-1h</button>
+        
+        <button id="add1hours" class="btn" title="Forward 1 Hour">+1h</button>
+        <button id="add8hours" class="btn" title="Forward 8 Hours">+8h</button>
+        <button id="add12hours" class="btn" title="Forward 12 Hours">+12h</button>
+        <button id="moveahead" class="btn" title="Forward 24 Hours">+1 Day</button>
+      </div>
+
+      <!-- SVG Timeline Canvas -->
+      <div class="timeline-container" id="timeline-wrapper">
+        <svg id="zoneslider-svg" aria-label="Interactive Timezone Slider Timeline">
+          <!-- Dynamically populated via JS -->
+        </svg>
+      </div>
+    </main>
+
+    <!-- Load App Core -->
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>

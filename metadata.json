@@ -1,0 +1,6 @@
+{
+  "name": "ChronoSync AI",
+  "description": "A smart timezone visualization tool that helps you plot cities on a timeline and find perfect meeting slots using Gemini AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
