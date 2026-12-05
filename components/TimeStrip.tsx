@@ -1,56 +1,24 @@
 import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { City } from '../types';
+import { formatTime, getHoursFromLocal, getZonedParts, isLocalTimeZone } from '../services/timezone';
 
 interface TimeStripProps {
   cities: City[];
   baseDate: Date;
   onRemoveCity: (id: string) => void;
   onTimeSelect: (date: Date) => void;
+  use24Hour: boolean;
 }
 
 // Helper to get the timezone offset in hours relative to the browser's local time (or baseDate's timezone context)
 const getCityHourOffset = (city: City, baseDate: Date) => {
   const tz = city.timezone.trim();
   try {
-    const formatter = new Intl.DateTimeFormat('en-US', {
-      timeZone: tz,
-      hour: 'numeric',
-      minute: 'numeric',
-      hour12: false,
-      weekday: 'short',
-      day: 'numeric',
-      month: 'numeric',
-      year: 'numeric'
-    });
-    
-    const parts = formatter.formatToParts(baseDate);
-    const getPart = (type: string) => parts.find(p => p.type === type)?.value;
-    
-    const hour = parseInt(getPart('hour') || '0', 10);
-    const minute = parseInt(getPart('minute') || '0', 10);
-    
-    const year = parseInt(getPart('year') || '2023', 10);
-    const month = parseInt(getPart('month') || '1', 10);
-    const day = parseInt(getPart('day') || '1', 10);
-    
-    // City "Wall Clock" time as a timestamp (Projected)
-    const cityWallTime = new Date(year, month - 1, day, hour, minute).getTime();
-    
-    // Base "Wall Clock" time (using its own local components)
-    const baseWallTime = new Date(
-        baseDate.getFullYear(), 
-        baseDate.getMonth(), 
-        baseDate.getDate(), 
-        baseDate.getHours(), 
-        baseDate.getMinutes()
-    ).getTime();
-    
-    const diffMs = cityWallTime - baseWallTime;
-    const diffHours = diffMs / (1000 * 60 * 60);
-    
+    const { hour, minute, weekday } = getZonedParts(tz, baseDate);
+
     return {
-        offsetHours: diffHours, 
-        displayTime: { hour: hour === 24 ? 0 : hour, minute, dayName: getPart('weekday') }
+        offsetHours: getHoursFromLocal(tz, baseDate),
+        displayTime: { hour, minute, dayName: weekday }
     };
 
   } catch (e) {
@@ -59,11 +27,21 @@ const getCityHourOffset = (city: City, baseDate: Date) => {
   }
 };
 
+const formatDateLabel = (date: Date) =>
+  date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+
+// Height of the date and hour axis above the city rows
+const AXIS_HEIGHT = 72;
+
+const dateLabelClass =
+  'absolute top-2 px-1 bg-slate-50 dark:bg-slate-950 text-lg leading-7 font-bold tracking-tight text-slate-800 dark:text-slate-100 whitespace-nowrap';
+
 export const TimeStrip: React.FC<TimeStripProps> = ({ 
   cities, 
   baseDate, 
   onRemoveCity,
-  onTimeSelect
+  onTimeSelect,
+  use24Hour
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
@@ -88,7 +66,7 @@ export const TimeStrip: React.FC<TimeStripProps> = ({
      // Compute offsets for each city relative to baseDate
      const computed = cities.map(c => {
          const info = getCityHourOffset(c, baseDate);
-         return { ...c, ...info };
+         return { ...c, ...info, isLocal: isLocalTimeZone(c.timezone) };
      });
 
      // Calculate dynamic range based on cities
@@ -175,13 +153,15 @@ export const TimeStrip: React.FC<TimeStripProps> = ({
     return arr;
   }, [baseDate, renderRange]);
 
-  // 2. Stack lanes
+  // 2. Stack lanes west to east, so the pins form a staircase
   const stackedCities = useMemo(() => {
-    return cityOffsets.map((c, i) => ({ ...c, lane: i }));
+    return [...cityOffsets]
+      .sort((a, b) => a.offsetHours - b.offsetHours || a.name.localeCompare(b.name))
+      .map((c, i) => ({ ...c, lane: i }));
   }, [cityOffsets]);
 
   if (containerWidth === 0) {
-    return <div ref={containerRef} className="w-full h-full bg-slate-50" />;
+    return <div ref={containerRef} className="w-full h-full bg-slate-50 dark:bg-slate-950" />;
   }
 
   // Helper to place items: Start of range is at 0px.
@@ -190,10 +170,18 @@ export const TimeStrip: React.FC<TimeStripProps> = ({
     return (offset - renderRange.start) * cellWidth;
   };
 
+  // The day at the left edge has no midnight in view, so label it separately
+  // unless the next day's label is close enough to collide with it
+  const leftEdgeDate = new Date(baseDate.getTime() + renderRange.start * 3600000);
+  const showLeftDate = !gridLines.some(({ date, offset }) => {
+    const leftPos = getLeftPos(offset);
+    return date.getHours() === 0 && leftPos > -cellWidth && leftPos < 160;
+  });
+
   return (
     <div 
       className="relative w-full min-h-[400px] overflow-hidden cursor-grab active:cursor-grabbing select-none"
-      style={{ height: Math.max(400, 110 + (cities.length * 52)) }}
+      style={{ height: Math.max(400, AXIS_HEIGHT + 54 + (cities.length * 52)) }}
       ref={containerRef}
       onMouseDown={handleMouseDown}
       onTouchStart={(e) => {
@@ -212,7 +200,7 @@ export const TimeStrip: React.FC<TimeStripProps> = ({
       onTouchEnd={() => setIsDragging(false)}
     >
        {/* Horizontal Divider at bottom of hour film strip */}
-       <div className="absolute left-0 right-0 border-b border-slate-200 z-10" style={{ top: 56 }} />
+       <div className="absolute left-0 right-0 border-b border-slate-200 dark:border-slate-700 z-10" style={{ top: AXIS_HEIGHT }} />
 
        {/* Background Grid */}
        <div className="absolute inset-0 flex items-center pointer-events-none">
@@ -222,52 +210,71 @@ export const TimeStrip: React.FC<TimeStripProps> = ({
             if (leftPos < -cellWidth || leftPos > containerWidth + cellWidth) return null;
 
             const hour = h.getHours();
-            const isBusiness = hour >= 9 && hour <= 17;
-            const isNight = hour < 8 || hour >= 20;
             const isMidnight = hour === 0;
 
             return (
                <div 
                  key={h.getTime()} 
-                 className={`absolute top-0 bottom-0 flex flex-col justify-end pb-2
-                    ${isMidnight ? 'border-l-[3px] border-slate-300' : 'border-l border-slate-100'}
-                    ${isBusiness ? 'bg-emerald-50/20' : ''} 
-                    ${isNight ? 'bg-slate-100/30' : ''}
+                 className={`absolute top-0 bottom-0
+                    ${isMidnight ? 'border-l-[3px] border-slate-300 dark:border-slate-600' : 'border-l border-slate-100 dark:border-slate-800'}
                  `}
                  style={{ left: leftPos, width: cellWidth }}
-               >
-                 {hour % 3 === 0 && (
-                   <div className="absolute top-4 left-1 text-[9px] text-slate-400 font-mono font-medium whitespace-nowrap">
-                     {hour}:00
-                   </div>
-                 )}
-                 
-                 {isMidnight && (
-                   <div className="absolute top-10 left-1.5 text-[10px] font-bold text-slate-400 uppercase whitespace-nowrap">
-                     {h.toLocaleDateString(undefined, { weekday: 'short' })}
-                   </div>
-                 )}
-               </div>
+               />
             );
           })}
        </div>
 
-        {/* Visual Lines (Behind Markers) */}
+        {/* Hairlines from the time axis down to each pin (behind markers) */}
         <div className="absolute inset-0 pointer-events-none z-10">
           {stackedCities.map((c) => {
              const leftPos = getLeftPos(c.offsetHours);
              return (
                <div
                  key={`line-${c.id}`}
-                 className="absolute border-l border-dashed border-slate-300"
+                 className={`absolute border-l ${
+                   c.isLocal
+                     ? 'border-indigo-600 dark:border-indigo-400'
+                     : 'border-slate-500 dark:border-slate-400'
+                 }`}
                  style={{ 
-                   left: leftPos, // Align exactly to the left edge of the CityMarker
-                   top: 56, // Stop at the bottom of the hour film strip
-                   height: 24 + (c.lane * 52), // Reaches the center of the marker
+                   left: leftPos, // The exact minute on the grid
+                   top: 0, // Start at the top of the time strip
+                   height: AXIS_HEIGHT + 36 + (c.lane * 52), // Ends at the pin
                  }}
                />
              );
           })}
+        </div>
+
+        {/* Hour and date labels (above the pin lines so they stay legible) */}
+        <div className="absolute inset-0 pointer-events-none z-[15]">
+          {gridLines.map(({ date: h, offset }) => {
+             const leftPos = getLeftPos(offset);
+             const hour = h.getHours();
+
+             return (
+               <React.Fragment key={`label-${h.getTime()}`}>
+                 {hour % 3 === 0 && (
+                   <div
+                     className="absolute top-11 px-0.5 bg-slate-50 dark:bg-slate-950 text-[9px] text-slate-600 dark:text-slate-300 font-mono font-medium whitespace-nowrap"
+                     style={{ left: leftPos + 3 }}
+                   >
+                     {use24Hour ? `${hour}:00` : `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`}
+                   </div>
+                 )}
+                 {hour === 0 && (
+                   <div className={dateLabelClass} style={{ left: leftPos + 5 }}>
+                     {formatDateLabel(h)}
+                   </div>
+                 )}
+               </React.Fragment>
+             );
+          })}
+          {showLeftDate && (
+            <div className={dateLabelClass} style={{ left: 4 }}>
+              {formatDateLabel(leftEdgeDate)}
+            </div>
+          )}
         </div>
 
         {/* City Markers */}
@@ -279,26 +286,36 @@ export const TimeStrip: React.FC<TimeStripProps> = ({
              return (
                <div
                  key={c.id}
-                 className="absolute transition-all duration-300 ease-out"
+                 className="absolute flex items-center h-6"
                  style={{ 
                    left: leftPos,
-                   top: 80 + (c.lane * 52),
-                   transform: 'translateX(0px)' 
+                   top: AXIS_HEIGHT + 24 + (c.lane * 52),
                  }}
                >
-                 <div className="flex items-center gap-1 bg-white/95 backdrop-blur-sm shadow-sm border border-slate-200 rounded-full pl-1 pr-2 py-0.5 w-max pointer-events-auto">
-                    <div className={`w-2 h-2 rounded-full ${
-                      (hour >= 9 && hour <= 17) ? 'bg-emerald-400' : 'bg-slate-300'
+                 {/* The status dot doubles as the pin, so it is centered on the exact time */}
+                 <div 
+                   title={c.isLocal ? 'Your current timezone' : undefined}
+                   className={`-ml-[9.5px] flex items-center gap-1 border rounded-full pl-1 pr-2 py-0.5 w-max pointer-events-auto ${
+                     c.isLocal
+                       ? 'bg-indigo-50 dark:bg-indigo-950 border-indigo-600 dark:border-indigo-400 ring-2 ring-indigo-500/50 shadow-md'
+                       : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 shadow-sm'
+                   }`}
+                 >
+                    <div className={`w-2.5 h-2.5 shrink-0 rounded-full ${
+                      (hour >= 9 && hour <= 17) ? 'bg-emerald-400' : 'bg-slate-300 dark:bg-slate-600'
                     }`}></div>
-                    <span className="text-[10px] font-bold text-slate-700 whitespace-nowrap">{c.name}</span>
-                    <span className="text-[10px] font-mono text-slate-500 whitespace-nowrap">
-                      {hour}:{minute.toString().padStart(2, '0')}
+                    <span className="text-[10px] font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">{c.name}</span>
+                    {c.isLocal && (
+                      <span className="text-[9px] font-bold text-white bg-indigo-600 px-1 rounded uppercase whitespace-nowrap">You</span>
+                    )}
+                    <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                      {formatTime(hour, minute, use24Hour)}
                     </span>
-                    <span className="text-[9px] text-slate-400 font-medium px-1 bg-slate-50 rounded uppercase whitespace-nowrap">
+                    <span className="text-[9px] text-slate-400 dark:text-slate-500 font-medium px-1 bg-slate-50 dark:bg-slate-800 rounded uppercase whitespace-nowrap">
                        {dayName}
                     </span>
                     <button 
-                       className="ml-1 text-slate-300 hover:text-red-500"
+                       className="ml-1 text-slate-300 dark:text-slate-600 hover:text-red-500 dark:hover:text-red-400"
                        onClick={(e) => { e.stopPropagation(); onRemoveCity(c.id); }}
                     >
                       ×
