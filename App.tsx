@@ -66,38 +66,19 @@ export default function App() {
       </nav>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Visually hidden, outside the grid, so the timeline lines up with the sidebar */}
+        <h1 className="sr-only">Hours Apart timeline</h1>
         
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           
           {/* Main Content Area */}
           <div className="lg:col-span-3 space-y-6">
-            <div className="flex flex-col gap-1">
-               <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Global Timeline</h1>
-               <p className="text-slate-500 dark:text-slate-400">Visualize your team's local time across different days.</p>
-            </div>
-
             <Timeline 
               cities={cities} 
               baseDate={baseDate} 
               onRemoveCity={handleRemoveCity}
               onTimeSelect={(t) => setBaseDate(t)}
             />
-            
-            {/* Quick Tips */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-               <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 rounded-xl shadow-sm">
-                 <h4 className="font-semibold text-slate-800 dark:text-slate-100 mb-1 text-sm">Visualize Overlaps</h4>
-                 <p className="text-xs text-slate-500 dark:text-slate-400">See which cities show a green "Business Hours" dot at the same time.</p>
-               </div>
-               <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 rounded-xl shadow-sm">
-                 <h4 className="font-semibold text-slate-800 dark:text-slate-100 mb-1 text-sm">Cross-Day Planning</h4>
-                 <p className="text-xs text-slate-500 dark:text-slate-400">Check if a meeting today for you is actually tomorrow for your team in Asia.</p>
-               </div>
-               <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 rounded-xl shadow-sm">
-                 <h4 className="font-semibold text-slate-800 dark:text-slate-100 mb-1 text-sm">Intuitive Dragging</h4>
-                 <p className="text-xs text-slate-500 dark:text-slate-400">Click and drag horizontally on the film strip to dynamically adjust time travel coordinates.</p>
-               </div>
-            </div>
           </div>
 
           {/* Sidebar */}
