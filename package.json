@@ -10,12 +10,17 @@
   },
   "dependencies": {
     "@google/genai": "1.52.0",
-    "react-dom": "19.3.1",
+    "d3-geo": "3.1.2",
+    "lucide-react": "0.560.0",
     "react": "19.3.1",
-    "lucide-react": "0.560.0"
+    "react-dom": "19.3.1",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2"
   },
   "devDependencies": {
+    "@types/d3-geo": "3.1.1",
     "@types/node": "22.20.7",
+    "@types/topojson-client": "3.1.5",
     "@vitejs/plugin-react": "5.2.0",
     "typescript": "5.8.3",
     "vite": "6.4.6"

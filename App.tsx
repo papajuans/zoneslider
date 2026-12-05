@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Timeline } from './components/Timeline';
 import { AddCityForm } from './components/AddCityForm';
+import { Globe } from './components/Globe';
 import { INITIAL_CITIES } from './constants';
 import { City } from './types';
-import { Globe, Moon, Plus, RotateCcw, Sun } from 'lucide-react';
+import { Globe as GlobeIcon, Moon, Plus, RotateCcw, Sun } from 'lucide-react';
 
 export default function App() {
   const [cities, setCities] = useState<City[]>(INITIAL_CITIES);
@@ -40,7 +41,7 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="bg-indigo-600 p-2 rounded-lg text-white">
-              <Globe className="w-5 h-5" />
+              <GlobeIcon className="w-5 h-5" />
             </div>
             <span className="font-bold text-xl tracking-tight text-slate-800 dark:text-slate-100">Hours Apart</span>
           </div>
@@ -83,6 +84,8 @@ export default function App() {
 
           {/* Sidebar */}
           <div className="lg:col-span-1 space-y-6">
+             <Globe cities={cities} baseDate={baseDate} />
+
              <AddCityForm 
                currentCities={cities} 
                onAddCities={handleAddCities} 
@@ -91,7 +94,7 @@ export default function App() {
              {/* Active List */}
              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm">
                 <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3 text-sm flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                  <GlobeIcon className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                   Tracked Locations
                 </h3>
                 <div className="flex flex-wrap gap-2">

@@ -77,6 +77,8 @@ export const AddCityForm: React.FC<AddCityFormProps> = ({ currentCities, onAddCi
       name: preset.name,
       timezone: preset.timezone,
       country: preset.country,
+      lat: preset.lat,
+      lon: preset.lon,
     };
     onAddCities([newCity]);
     setSearch('');

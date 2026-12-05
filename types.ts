@@ -3,6 +3,8 @@ export interface City {
   name: string;
   timezone: string; // IANA timezone string e.g., 'America/New_York'
   country: string;
+  lat?: number; // Used to place the city on the globe
+  lon?: number;
 }
 
 export interface MeetingProposal {
