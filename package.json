@@ -1,23 +1,28 @@
 {
-  "author": "Ryan J <ryan@roflopoly.com> (roflopoly.com)",
-  "name": "zoneslider",
-  "description": "Use Raphaël.js for interesting timezone visualization.",
+  "name": "hours-apart",
+  "private": true,
   "version": "0.0.0",
-  "homepage": "https://github.com/papajuans/zoneslider",
+  "type": "module",
   "scripts": {
-    "build": "browserify ./js/src/app.js > dist/bundle.js"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git://github.com/papajuans/zoneslider.git"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "dependencies": {
-    "browserify": "~3.41.0"
+    "@google/genai": "1.52.0",
+    "d3-geo": "3.1.2",
+    "lucide-react": "0.560.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2"
   },
   "devDependencies": {
-  },
-  "optionalDependencies": {},
-  "engines": {
-    "node": "*"
+    "@types/d3-geo": "3.1.1",
+    "@types/node": "22.20.7",
+    "@types/topojson-client": "3.1.5",
+    "@vitejs/plugin-react": "5.2.0",
+    "typescript": "5.8.3",
+    "vite": "6.4.6"
   }
 }
