@@ -77,6 +77,18 @@ export const Globe: React.FC<GlobeProps> = ({ cities, baseDate }) => {
       .clipAngle(90);
   }, [size, homeLon, homeLat]);
 
+  // The far hemisphere as seen through the globe: viewed from the antipode and mirrored,
+  // so each far-side point lands where it would show through the front
+  const backProjection = useMemo(() => {
+    const radius = Math.max(0, size / 2 - MARGIN);
+    return geoOrthographic()
+      .scale(radius)
+      .translate([size / 2, size / 2])
+      .rotate([-(homeLon + 180), homeLat])
+      .reflectX(true)
+      .clipAngle(90);
+  }, [size, homeLon, homeLat]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
@@ -125,6 +137,15 @@ export const Globe: React.FC<GlobeProps> = ({ cities, baseDate }) => {
     path({ type: 'Sphere' });
     ctx.fill();
 
+    // Far-side land, faintly visible through the globe
+    ctx.beginPath();
+    geoPath(backProjection, ctx)(land);
+    ctx.fillStyle = 'rgba(134, 190, 146, 0.16)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+
     ctx.beginPath();
     path(geoGraticule10());
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
@@ -164,7 +185,7 @@ export const Globe: React.FC<GlobeProps> = ({ cities, baseDate }) => {
     ctx.beginPath();
     path({ type: 'Sphere' });
     ctx.fill();
-  }, [projection, size, sun]);
+  }, [projection, backProjection, size, sun]);
 
   // City glows are DOM elements over the canvas, so they can pulse with CSS
   const markers = useMemo(() => {
@@ -172,11 +193,12 @@ export const Globe: React.FC<GlobeProps> = ({ cities, baseDate }) => {
     const [lambda, phi] = projection.rotate();
     const center: [number, number] = [-lambda, -phi];
 
-    return cities.flatMap(city => {
+    const all = cities.flatMap(city => {
       const coords = getCoordinates(city);
-      // Skip cities on the far side of the globe
-      if (!coords || geoDistance(coords, center) > Math.PI / 2 - 0.05) return [];
-      const point = projection(coords);
+      if (!coords) return [];
+      // Cities on the far side are drawn faintly, as if seen through the globe
+      const behind = geoDistance(coords, center) > Math.PI / 2;
+      const point = behind ? backProjection(coords) : projection(coords);
       if (!point) return [];
       const { hour } = getZonedParts(city.timezone, baseDate);
       return [{
@@ -185,11 +207,14 @@ export const Globe: React.FC<GlobeProps> = ({ cities, baseDate }) => {
         y: point[1],
         isLocal: isLocalTimeZone(city.timezone),
         isBusiness: hour >= 9 && hour <= 17,
+        behind,
         // Put the label on the inner side so it isn't cut off at the edge
         labelLeft: point[0] > size * 0.6,
       }];
     });
-  }, [cities, baseDate, projection, size]);
+    // Far-side markers first, so near-side ones draw over them
+    return all.sort((a, b) => Number(b.behind) - Number(a.behind));
+  }, [cities, baseDate, projection, backProjection, size]);
 
   return (
     <div className="bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
@@ -201,17 +226,19 @@ export const Globe: React.FC<GlobeProps> = ({ cities, baseDate }) => {
           role="img"
           aria-label="Globe showing daylight and tracked cities at the selected time"
         />
-        {markers.map(({ city, x, y, isLocal, isBusiness, labelLeft }) => (
+        {markers.map(({ city, x, y, isLocal, isBusiness, labelLeft, behind }) => (
           <div
             key={city.id}
-            className="absolute pointer-events-none"
+            className={`absolute pointer-events-none ${behind ? 'opacity-50 scale-75' : ''}`}
             style={{ left: x, top: y }}
           >
-            <span
-              className={`absolute -left-2 -top-2 w-4 h-4 rounded-full opacity-60 motion-safe:animate-ping ${
-                isBusiness ? 'bg-emerald-400' : 'bg-slate-200'
-              }`}
-            />
+            {!behind && (
+              <span
+                className={`absolute -left-2 -top-2 w-4 h-4 rounded-full opacity-60 motion-safe:animate-ping ${
+                  isBusiness ? 'bg-emerald-400' : 'bg-slate-200'
+                }`}
+              />
+            )}
             <span
               className={`absolute -left-1.5 -top-1.5 w-3 h-3 rounded-full ${
                 isBusiness ? 'bg-emerald-300 shadow-[0_0_10px_3px_rgba(52,211,153,0.8)]' : 'bg-white shadow-[0_0_10px_3px_rgba(226,232,240,0.7)]'
