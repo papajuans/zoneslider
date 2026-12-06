@@ -121,17 +121,17 @@ export const AddCityForm: React.FC<AddCityFormProps> = ({ currentCities, onAddCi
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search world cities..."
-          className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500"
+          className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500"
         />
         
         {/* Search Results Dropdown */}
         {filteredPresets.length > 0 && (
-          <div className="absolute left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg max-h-48 overflow-y-auto z-50 divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="absolute left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg max-h-64 sm:max-h-48 overflow-y-auto z-50 divide-y divide-slate-100 dark:divide-slate-800">
             {filteredPresets.map((preset) => (
               <button
                 key={presetKey(preset)}
                 onClick={() => handleAddPreset(preset)}
-                className="w-full text-left px-3 py-2 text-xs hover:bg-indigo-50 dark:hover:bg-indigo-950 flex items-center justify-between group transition-colors"
+                className="w-full text-left px-3 py-3 sm:py-2 text-sm sm:text-xs hover:bg-indigo-50 dark:hover:bg-indigo-950 flex items-center justify-between group transition-colors"
               >
                 <div>
                   <span className="font-semibold text-slate-700 dark:text-slate-200">{preset.name}</span>
@@ -155,7 +155,7 @@ export const AddCityForm: React.FC<AddCityFormProps> = ({ currentCities, onAddCi
               <button
                 key={presetKey(preset)}
                 onClick={() => handleAddPreset(preset)}
-                className="flex items-center justify-between text-[11px] bg-slate-50 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-700 dark:hover:text-indigo-300 hover:border-indigo-200 dark:hover:border-indigo-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-slate-600 dark:text-slate-300 font-medium transition-all text-left"
+                className="flex items-center justify-between text-[11px] bg-slate-50 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-700 dark:hover:text-indigo-300 hover:border-indigo-200 dark:hover:border-indigo-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 sm:p-2 text-slate-600 dark:text-slate-300 font-medium transition-all text-left"
               >
                 <span className="truncate">{preset.name}</span>
                 <Plus className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0 ml-1 group-hover:text-indigo-600" />
@@ -188,7 +188,7 @@ export const AddCityForm: React.FC<AddCityFormProps> = ({ currentCities, onAddCi
               value={customName}
               onChange={(e) => setCustomName(e.target.value)}
               placeholder="e.g. Geneva"
-              className="w-full px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 rounded-md text-xs focus:ring-1 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none"
+              className="w-full px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 rounded-md text-base sm:text-xs focus:ring-1 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none"
             />
           </div>
 
@@ -199,7 +199,7 @@ export const AddCityForm: React.FC<AddCityFormProps> = ({ currentCities, onAddCi
               value={customCountry}
               onChange={(e) => setCustomCountry(e.target.value)}
               placeholder="e.g. Switzerland"
-              className="w-full px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 rounded-md text-xs focus:ring-1 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none"
+              className="w-full px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 rounded-md text-base sm:text-xs focus:ring-1 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none"
             />
           </div>
 
@@ -208,7 +208,7 @@ export const AddCityForm: React.FC<AddCityFormProps> = ({ currentCities, onAddCi
             <select
               value={customTimezone}
               onChange={(e) => setCustomTimezone(e.target.value)}
-              className="w-full px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 rounded-md text-xs focus:ring-1 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none text-slate-700 dark:text-slate-200"
+              className="w-full px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 rounded-md text-base sm:text-xs focus:ring-1 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none text-slate-700 dark:text-slate-200"
             >
               {COMMON_TIMEZONES.map((tz) => (
                 <option key={tz} value={tz}>

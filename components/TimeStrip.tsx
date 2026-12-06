@@ -83,9 +83,11 @@ export const TimeStrip: React.FC<TimeStripProps> = ({
      minOffset = Math.min(0, minOffset);
      maxOffset = Math.max(0, maxOffset);
 
-     // Pad with 12 hours on each side to ensure labels aren't clipped horizontally
-     const start = Math.floor(minOffset - 12);
-     const end = Math.ceil(maxOffset + 12);
+     // Pad each side so labels aren't clipped. Narrow screens get less padding,
+     // since pills near the right edge flip to extend leftward instead.
+     const pad = containerWidth > 0 && containerWidth < 640 ? 2 : 12;
+     const start = Math.floor(minOffset - pad);
+     const end = Math.ceil(maxOffset + pad);
      const span = end - start;
 
      return { 
@@ -93,10 +95,13 @@ export const TimeStrip: React.FC<TimeStripProps> = ({
        renderRange: { start, end },
        totalHours: span > 0 ? span : 24 // Fallback
      };
-  }, [cities, baseDate]);
+  }, [cities, baseDate, containerWidth]);
 
   // Dynamic cell width calculation
   const cellWidth = containerWidth > 0 ? containerWidth / totalHours : 0;
+
+  // Thin out hour labels when hours are narrow so they don't collide
+  const labelEvery = cellWidth >= 14 ? 3 : 6;
 
   // Drag Logic
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -181,7 +186,8 @@ export const TimeStrip: React.FC<TimeStripProps> = ({
   return (
     <div 
       className="relative w-full min-h-[400px] overflow-hidden cursor-grab active:cursor-grabbing select-none"
-      style={{ height: Math.max(400, AXIS_HEIGHT + 54 + (cities.length * 52)) }}
+      // pan-y: let vertical swipes scroll the page while horizontal ones scrub time
+      style={{ height: Math.max(400, AXIS_HEIGHT + 54 + (cities.length * 52)), touchAction: 'pan-y' }}
       ref={containerRef}
       onMouseDown={handleMouseDown}
       onTouchStart={(e) => {
@@ -198,6 +204,7 @@ export const TimeStrip: React.FC<TimeStripProps> = ({
         onTimeSelect(newDate);
       }}
       onTouchEnd={() => setIsDragging(false)}
+      onTouchCancel={() => setIsDragging(false)}
     >
        {/* Horizontal Divider at bottom of hour film strip */}
        <div className="absolute left-0 right-0 border-b border-slate-200 dark:border-slate-700 z-10" style={{ top: AXIS_HEIGHT }} />
@@ -254,7 +261,7 @@ export const TimeStrip: React.FC<TimeStripProps> = ({
 
              return (
                <React.Fragment key={`label-${h.getTime()}`}>
-                 {hour % 3 === 0 && (
+                 {hour % labelEvery === 0 && (
                    <div
                      className="absolute top-11 px-0.5 bg-slate-50 dark:bg-slate-950 text-[9px] text-slate-600 dark:text-slate-300 font-mono font-medium whitespace-nowrap"
                      style={{ left: leftPos + 3 }}
@@ -282,6 +289,8 @@ export const TimeStrip: React.FC<TimeStripProps> = ({
           {stackedCities.map((c) => {
              const leftPos = getLeftPos(c.offsetHours);
              const { hour, minute, dayName } = c.displayTime;
+             // Pills near the right edge extend leftward from the pin so they stay on screen
+             const flip = leftPos > containerWidth - 200 && leftPos > containerWidth / 2;
 
              return (
                <div
@@ -295,7 +304,7 @@ export const TimeStrip: React.FC<TimeStripProps> = ({
                  {/* The status dot doubles as the pin, so it is centered on the exact time */}
                  <div 
                    title={c.isLocal ? 'Your current timezone' : undefined}
-                   className={`-ml-[9.5px] flex items-center gap-1 border rounded-full pl-1 pr-2 py-0.5 w-max pointer-events-auto ${
+                   className={`${flip ? 'flex-row-reverse -translate-x-full ml-[9.5px] pr-1 pl-2' : '-ml-[9.5px] pl-1 pr-2'} flex items-center gap-1 border rounded-full py-0.5 w-max pointer-events-auto ${
                      c.isLocal
                        ? 'bg-indigo-50 dark:bg-indigo-950 border-indigo-600 dark:border-indigo-400 ring-2 ring-indigo-500/50 shadow-md'
                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 shadow-sm'
@@ -315,7 +324,10 @@ export const TimeStrip: React.FC<TimeStripProps> = ({
                        {dayName}
                     </span>
                     <button 
-                       className="ml-1 text-slate-300 dark:text-slate-600 hover:text-red-500 dark:hover:text-red-400"
+                       aria-label={`Remove ${c.name}`}
+                       onMouseDown={(e) => e.stopPropagation()}
+                       onTouchStart={(e) => e.stopPropagation()}
+                       className="px-1 -my-1 py-1 text-slate-300 dark:text-slate-600 hover:text-red-500 dark:hover:text-red-400"
                        onClick={(e) => { e.stopPropagation(); onRemoveCity(c.id); }}
                     >
                       ×
