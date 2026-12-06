@@ -1,42 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { geoCircle, geoDistance, geoGraticule10, geoOrthographic, geoPath } from 'd3-geo';
-import { feature } from 'topojson-client';
-import type { GeometryCollection, Topology } from 'topojson-specification';
-import landTopology from 'world-atlas/land-110m.json';
 import { City } from '../types';
 import { PRESET_CITIES } from '../constants';
 import { getZonedParts, isLocalTimeZone } from '../services/timezone';
 import { getSubsolarPoint } from '../services/sun';
+import { getCoordinates, land, NIGHT_BANDS } from '../services/geo';
 
 interface GlobeProps {
   cities: City[];
   baseDate: Date;
 }
 
-const topology = landTopology as unknown as Topology<{ land: GeometryCollection }>;
-const land = feature(topology, topology.objects.land);
-
 const MARGIN = 16;
 // Fallback latitude for the view when the home location is only known from the UTC offset
 const DEFAULT_LATITUDE = 25;
-
-// Shade by the sun's altitude: twilight edge, then civil, nautical and astronomical night
-const NIGHT_BANDS: [radius: number, alpha: number][] = [
-  [94, 0.12],
-  [90, 0.4],
-  [84, 0.3],
-  [78, 0.3],
-  [72, 0.3],
-];
-
-const getCoordinates = (city: City): [number, number] | null => {
-  if (city.lat !== undefined && city.lon !== undefined) return [city.lon, city.lat];
-  // Custom cities have no coordinates; fall back to a known city in the same timezone
-  const match =
-    PRESET_CITIES.find(p => p.name === city.name && p.timezone === city.timezone) ??
-    PRESET_CITIES.find(p => p.timezone === city.timezone);
-  return match ? [match.lon, match.lat] : null;
-};
 
 // Where the view centers: the tracked city in the browser's timezone, else a preset
 // city in that timezone, else the longitude implied by the local UTC offset

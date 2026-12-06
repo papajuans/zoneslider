@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { City } from '../types';
 import { TimeStrip } from './TimeStrip';
+import { SunMap } from './SunMap';
 import { formatTime, getZonedParts } from '../services/timezone';
 import { Clock, Calendar, MousePointer2 } from 'lucide-react';
 
@@ -18,6 +19,7 @@ export const Timeline: React.FC<TimelineProps> = ({
   onTimeSelect
 }) => {
   const [use24Hour, setUse24Hour] = useState(true);
+  const [view, setView] = useState<'timeline' | 'map'>('map');
 
   const handleJumpToNow = () => {
     onTimeSelect(new Date());
@@ -48,6 +50,21 @@ export const Timeline: React.FC<TimelineProps> = ({
 
         {/* Right Side: Current Selected Time */}
         <div className="flex items-center gap-2">
+           <div role="group" aria-label="View" className="flex bg-white dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm">
+             {(['timeline', 'map'] as const).map(v => (
+               <button
+                 key={v}
+                 type="button"
+                 aria-pressed={view === v}
+                 onClick={() => setView(v)}
+                 className={`text-xs font-medium px-2.5 py-1.5 sm:px-2 sm:py-1 rounded-md capitalize transition-colors ${
+                   view === v ? 'bg-indigo-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
+                 }`}
+               >
+                 {v}
+               </button>
+             ))}
+           </div>
            <div role="group" aria-label="Time format" className="flex bg-white dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm sm:mr-2">
              {[false, true].map(is24 => (
                <button
@@ -71,20 +88,26 @@ export const Timeline: React.FC<TimelineProps> = ({
       </div>
 
       {/* Main Visualization Area */}
-      <div className="relative bg-slate-50 dark:bg-slate-950 min-h-[400px] max-h-[700px] overflow-y-auto overflow-x-hidden w-full transition-all duration-300">
-        <TimeStrip 
-          cities={cities}
-          baseDate={baseDate}
-          onRemoveCity={onRemoveCity}
-          onTimeSelect={onTimeSelect}
-          use24Hour={use24Hour}
-        />
-      </div>
+      {view === 'map' ? (
+        <div className="bg-slate-50 dark:bg-slate-950 w-full">
+          <SunMap cities={cities} baseDate={baseDate} onTimeSelect={onTimeSelect} use24Hour={use24Hour} />
+        </div>
+      ) : (
+        <div className="relative bg-slate-50 dark:bg-slate-950 min-h-[400px] max-h-[700px] overflow-y-auto overflow-x-hidden w-full transition-all duration-300">
+          <TimeStrip 
+            cities={cities}
+            baseDate={baseDate}
+            onRemoveCity={onRemoveCity}
+            onTimeSelect={onTimeSelect}
+            use24Hour={use24Hour}
+          />
+        </div>
+      )}
 
       <div className="bg-white dark:bg-slate-900 px-4 sm:px-6 py-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 flex flex-wrap gap-x-4 gap-y-2 justify-between items-center">
         <div className="flex items-center gap-2">
           <MousePointer2 className="w-3 h-3" />
-          <span>Drag or swipe the timeline sideways to time travel.</span>
+          <span>Drag or swipe the {view} sideways to time travel.</span>
         </div>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-1.5">
