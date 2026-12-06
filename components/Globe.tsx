@@ -16,11 +16,9 @@ interface GlobeProps {
 const topology = landTopology as unknown as Topology<{ land: GeometryCollection }>;
 const land = feature(topology, topology.objects.land);
 
-// The camera stays fixed relative to the sun, so the Earth turns beneath it as time
-// changes: it sits this far west of the point under the sun, lighting the globe from the right
-const VIEW_OFFSET = 55;
-const VIEW_TILT = 20;
 const MARGIN = 16;
+// Fallback latitude for the view when the home location is only known from the UTC offset
+const DEFAULT_LATITUDE = 25;
 
 // Shade by the sun's altitude: twilight edge, then civil, nautical and astronomical night
 const NIGHT_BANDS: [radius: number, alpha: number][] = [
@@ -40,6 +38,19 @@ const getCoordinates = (city: City): [number, number] | null => {
   return match ? [match.lon, match.lat] : null;
 };
 
+// Where the view centers: the tracked city in the browser's timezone, else a preset
+// city in that timezone, else the longitude implied by the local UTC offset
+const getHomeCoordinates = (cities: City[], date: Date): [number, number] => {
+  for (const city of cities) {
+    if (!isLocalTimeZone(city.timezone)) continue;
+    const coords = getCoordinates(city);
+    if (coords) return coords;
+  }
+  const preset = PRESET_CITIES.find(p => isLocalTimeZone(p.timezone));
+  if (preset) return [preset.lon, preset.lat];
+  return [-date.getTimezoneOffset() / 4, DEFAULT_LATITUDE];
+};
+
 export const Globe: React.FC<GlobeProps> = ({ cities, baseDate }) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -54,14 +65,17 @@ export const Globe: React.FC<GlobeProps> = ({ cities, baseDate }) => {
 
   const sun = useMemo(() => getSubsolarPoint(baseDate), [baseDate]);
 
+  // The globe stays still, centered on home; only the daylight moves as time changes
+  const [homeLon, homeLat] = getHomeCoordinates(cities, baseDate);
+
   const projection = useMemo(() => {
     const radius = Math.max(0, size / 2 - MARGIN);
     return geoOrthographic()
       .scale(radius)
       .translate([size / 2, size / 2])
-      .rotate([-(sun[0] - VIEW_OFFSET), -VIEW_TILT])
+      .rotate([-homeLon, -homeLat])
       .clipAngle(90);
-  }, [size, sun]);
+  }, [size, homeLon, homeLat]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -77,7 +91,21 @@ export const Globe: React.FC<GlobeProps> = ({ cities, baseDate }) => {
     const path = geoPath(projection, ctx);
     const c = size / 2;
     const r = projection.scale();
-    const [sunX, sunY] = projection(sun) ?? [c, c];
+
+    // Where the light comes from on screen. When the sun is behind the globe, its
+    // projection lands on the near side, so move it out to the limb in the same direction.
+    const [rotLon, rotLat] = projection.rotate();
+    const sunAngle = geoDistance(sun, [-rotLon, -rotLat]);
+    let [sunX, sunY] = projection(sun) ?? [c, c];
+    if (sunAngle > Math.PI / 2) {
+      const dx = sunX - c;
+      const dy = sunY - c;
+      const len = Math.hypot(dx, dy) || 1;
+      sunX = c + (dx / len) * r;
+      sunY = c + (dy / len) * r;
+    }
+    // Full sun highlight when the sun is overhead at the center, none once it has set
+    const sunStrength = Math.max(0, Math.cos(sunAngle));
 
     // Atmosphere
     const atmosphere = ctx.createRadialGradient(c, c, r * 0.96, c, c, r + MARGIN);
@@ -130,7 +158,7 @@ export const Globe: React.FC<GlobeProps> = ({ cities, baseDate }) => {
     ctx.fill();
 
     const highlight = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, r * 0.6);
-    highlight.addColorStop(0, 'rgba(255, 255, 255, 0.18)');
+    highlight.addColorStop(0, `rgba(255, 255, 255, ${0.18 * sunStrength})`);
     highlight.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = highlight;
     ctx.beginPath();
