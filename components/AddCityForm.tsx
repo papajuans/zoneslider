@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { City } from '../types';
 import { PRESET_CITIES, PresetCity } from '../constants';
-import { Plus, Search, MapPin, Globe, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Search, Globe, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface AddCityFormProps {
   currentCities: City[];
@@ -102,22 +102,16 @@ export const AddCityForm: React.FC<AddCityFormProps> = ({ currentCities, onAddCi
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm space-y-4">
-      {/* Header */}
-      <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
-        <div className="bg-indigo-50 dark:bg-indigo-950 p-1.5 rounded-lg text-indigo-600 dark:text-indigo-400">
-          <MapPin className="w-4 h-4" />
-        </div>
-        <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-sm">Add Location</h3>
-      </div>
-
+    // Rendered inside the Tracked Locations widget, so no card or header of its own
+    <div className="space-y-4">
       {/* Search Autocomplete */}
-      <div className="relative">
+      <div className="relative max-w-md">
         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
           <Search className="w-4 h-4" />
         </div>
         <input
           type="text"
+          autoFocus
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search world cities..."
@@ -150,7 +144,7 @@ export const AddCityForm: React.FC<AddCityFormProps> = ({ currentCities, onAddCi
       {quickPresets.length > 0 && (
         <div className="space-y-1.5">
           <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Quick Add</span>
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5">
             {quickPresets.map((preset) => (
               <button
                 key={presetKey(preset)}
@@ -179,7 +173,7 @@ export const AddCityForm: React.FC<AddCityFormProps> = ({ currentCities, onAddCi
 
       {/* Expandable Form */}
       {showCustom && (
-        <form onSubmit={handleAddCustom} className="space-y-3 pt-1 border-t border-slate-100 dark:border-slate-800 animate-fadeIn">
+        <form onSubmit={handleAddCustom} className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-4 sm:gap-3 sm:items-end pt-3 border-t border-slate-100 dark:border-slate-800 animate-fadeIn">
           <div>
             <label className="block text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase mb-1">City Name</label>
             <input
