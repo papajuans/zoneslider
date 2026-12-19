@@ -53,3 +53,12 @@ export const isLocalTimeZone = (timeZone: string) => {
     return false;
   }
 };
+
+export const formatOffset = (ms: number) => {
+  const mins = Math.round(Math.abs(ms) / 60000);
+  if (mins < 1) return 'Now';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  const body = h && m ? `${h}h ${m}m` : h ? `${h}h` : `${m}m`;
+  return `${ms > 0 ? '+' : '-'}${body} from now`;
+};
